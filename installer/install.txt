@@ -1,0 +1,77 @@
+ALUDEL BY HAND
+
+What aludel-install does, step by step. Every step can be done differently.
+
+1. A network. A cable works by itself. Without one:
+       iwctl station wlan0 connect NAME
+
+2. A disk. /dev/sdX stands for yours; look at it with lsblk first.
+   a) all of it (everything there is lost):
+       cfdisk /dev/sdX                        512 MB "EFI System", the rest "Linux filesystem"
+       mkfs.vfat -F 32 /dev/sdX1
+       mkfs.btrfs /dev/sdX2                   ext4 or xfs work, too: without step 3, snapshots and DYBBUK
+   b) beside another system, on the btrfs it has: no mkfs at all, only the next step.
+
+3. Subvolumes, so that every change of the system can have a snapshot. Beside another system take other names: @aludel, and so on.
+       mount -o subvolid=5 /dev/sdX2 /mnt
+       btrfs subvolume create /mnt/@
+       btrfs subvolume create /mnt/@home
+       btrfs subvolume create /mnt/@snapshots
+       umount /mnt
+       mkdir -p /mnt/aludel
+       mount -o noatime,compress=zstd:1,subvol=@ /dev/sdX2 /mnt/aludel
+       mkdir -p /mnt/aludel/home /mnt/aludel/efi /mnt/aludel/.snapshots
+       mount -o noatime,compress=zstd:1,subvol=@home /dev/sdX2 /mnt/aludel/home
+       mount -o noatime,compress=zstd:1,subvol=@snapshots /dev/sdX2 /mnt/aludel/.snapshots
+       mount -o umask=0077 /dev/sdX1 /mnt/aludel/efi
+
+From here on the menu can go on: aludel-install, "Where to", "Mounted". Or all by hand:
+
+4. The description of the system. Everything that will be there is in this file.
+       cp /usr/share/aludel/system.conf /root/my.conf
+       nano /root/my.conf
+   For a desktop, a line at the end: include desktops/kde.conf (what there is: ls /usr/share/aludel/desktops).
+
+5. The recipes, on the new disk because the disc lives in memory.
+       mkdir -p /mnt/aludel/var/db/repos /mnt/aludel/var/cache/distfiles /mnt/aludel/var/tmp /var/db/repos
+       mount --bind /mnt/aludel/var/db/repos /var/db/repos
+       cp -r /usr/share/aludel/overlay /var/db/repos/alembique
+   Or of today, and later kept up to date by "alm --sync":
+       git clone --depth 1 https://github.com/aludel-linux/overlay.git /var/db/repos/alembique
+   Then the line in /root/my.conf is
+       repo alembique https://github.com/aludel-linux/overlay.git priority=10
+   The menu does that by itself, when GitHub answers. While the repositories are private, git needs a name and a token before,
+   once, and keeps them in memory only; the new system needs them for "alm --sync", too:
+       git config --global credential.helper "cache --timeout=36000"
+       git ls-remote https://github.com/aludel-linux/overlay.git
+       cp /usr/share/aludel/*.tar.xz /mnt/aludel/var/cache/distfiles/
+       alm webrsync
+
+6. The system itself, made by this disc.
+       export DISTDIR=/mnt/aludel/var/cache/distfiles PKGDIR=/mnt/aludel/var/cache/binpkgs PORTAGE_TMPDIR=/mnt/aludel/var/tmp
+       mkdir -p /etc/alembique /mnt/aludel/etc/alembique
+       cp /root/my.conf /etc/alembique/system.conf
+       cp -r /usr/share/aludel/desktops /etc/alembique/
+       cp -r /usr/share/aludel/desktops /mnt/aludel/etc/alembique/
+       alm system apply --settings
+       bash /usr/share/aludel/new-root.sh /mnt/aludel /root/my.conf /usr/share/aludel/overlay
+       umount /var/db/repos
+
+7. The rest, made by the new system.
+       for d in dev proc sys run; do mount --rbind /$d /mnt/aludel/$d; done
+       cp -L /etc/resolv.conf /mnt/aludel/etc/resolv.conf
+       cp /usr/share/aludel/finish.sh /mnt/aludel/var/tmp/
+       chroot /mnt/aludel /bin/bash -l
+       bash /var/tmp/finish.sh
+       passwd
+       nano /etc/fstab                        UUIDs: blkid
+
+8. A boot menu, still in there.
+   DYBBUK    mkdir -p /efi/EFI/dybbuk; cp /usr/lib/dybbuk/dybbuk.efi /efi/EFI/dybbuk/
+             efibootmgr -c -d /dev/sdX -p 1 -L Aludel -l '\EFI\dybbuk\dybbuk.efi'
+   Limine    limine-menu install
+             efibootmgr -c -d /dev/sdX -p 1 -L Aludel -l '\EFI\limine\limine.efi'
+   GRUB      grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=Aludel
+             grub-mkconfig -o /boot/grub/grub.cfg
+
+9. exit; reboot. Later changes: /etc/alembique/system.conf, then alm system apply.

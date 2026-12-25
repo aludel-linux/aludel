@@ -1,0 +1,55 @@
+# Makes the installation disc: on the day this repository becomes public, once a week from then on, and by hand. While it is
+# private, the weekly run only looks and stops: private repositories pay for every minute. alembique, overlay, musl-patches and
+# dybbuk have to be public before this one, because it may only read what everybody may.
+# Never run yet. ci.sh itself was run whole on 2026-12-25, with an earlier Aludel as the lender and no Gentoo on the computer.
+name: disc
+on:
+  public:
+  schedule: [{cron: "0 3 * * 1"}]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: disc
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: {private: "${{ steps.look.outputs.private }}"}
+    steps:
+      - id: look
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: echo "private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
+  disc:
+    needs: look
+    if: needs.look.outputs.private == 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env: {ALM_CPUS: 4, ALM_JOBS: 4, ALM_MEMORY: 12g}
+    steps:
+      # The parts lie inside of each other, as README.md says.
+      - uses: actions/checkout@v4
+        with: {repository: aludel-linux/alembique, path: alembique}
+      - uses: actions/checkout@v4
+        with: {path: alembique/distro}
+      - uses: actions/checkout@v4
+        with: {repository: aludel-linux/overlay, path: alembique/distro/overlay}
+      - uses: actions/checkout@v4
+        with: {repository: aludel-linux/dybbuk, path: dybbuk}
+      - name: Room (the compilers and SDKs of the runner are not needed)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache; df -h /
+      - uses: actions/cache@v4
+        with: # what is built once stays built; GitHub keeps 10 GB
+          path: work/pkg
+          key: pkg-${{ github.run_id }}
+          restore-keys: pkg-
+      - name: Lender, only for the first compiler
+        run: |
+          mkdir -p lender work
+          podman create --name stage3 docker.io/gentoo/stage3:latest
+          podman unshare sh -c 'podman export stage3 | tar -x -C lender'
+      - run: alembique/distro/ci.sh lender work build repos plan
+      - run: alembique/distro/ci.sh lender work base
+      - run: alembique/distro/ci.sh lender work finish
+      - run: alembique/distro/ci.sh lender work disc
+      - uses: actions/upload-artifact@v4
+        with: {name: aludel, path: "work/aludel.iso*"}

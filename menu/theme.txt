@@ -1,0 +1,14 @@
+# The disc's menu: a page of an old book, the woodcut on the right.
+title-text: ""
+desktop-image: "page.png"
+desktop-image-scale-method: "crop"
+desktop-image-h-align: "right"
+desktop-color: "#e6d8ba"
+
++ boot_menu {
+	left = 3% top = 38% width = 40% height = 32%
+	item_font = "Unifont Regular 16" item_color = "#54402f"
+	selected_item_font = "Unifont Regular 16" selected_item_color = "#8a1418"
+	item_height = 24 item_spacing = 10 item_padding = 0
+}
++ label { id = "__timeout__" left = 5% top = 72% width = 38% height = 20 text = "starts in %d s" font = "Unifont Regular 16" color = "#54402f" align = "left" }
