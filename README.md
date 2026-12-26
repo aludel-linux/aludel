@@ -63,9 +63,10 @@ The parts lie inside of each other, and the scripts are called from the outermos
   `stat -c`, `date -d` or `cp --reflink`, so scripts of your own that use those need `/usr/bin/stat` and so on
 - `emerge`, `ebuild`, `portageq`, `dispatch-conf` and the like are links to `alembique` there. Tools that import Portage's
   Python modules (`gentoolkit`) cannot be used
-- Only UEFI, only a whole disk, and no firmware for wireless cards on the disc yet. Tried only in virtual machines
+- UEFI only. The installer was tried in virtual machines; the system itself has run on one laptop since 2026-12-26 (NVIDIA and AMD
+  graphics, KDE Plasma, 1211 packages), moved there from a Gentoo as the manual describes
 
-What is planned is in the `ROADMAP.md` of alembique.
+The manual is [docs/manual.pdf](https://github.com/aludel-linux/alembique/blob/main/docs/manual.pdf) of alembique, what is planned its `ROADMAP.md`.
 
 ## Licence
 
