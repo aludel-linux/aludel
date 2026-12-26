@@ -14,13 +14,16 @@ run() { "$here/container/run.sh" -w "$W" "$@"; }
 for step; do
 	echo "::group::$step"; t=$SECONDS
 	case $step in
-	build) # with the lender's compiler, so that nothing of this computer matters; tests included
-		run bash -c 'set -e; cmake -S /src -B /work/build > /dev/null; cmake --build /work/build -j "$ALM_JOBS"; cmake --build /work/build --target aludel-install
-			for t in /work/build/unit*; do [[ -d $t || ! -x $t ]] || { echo "${t##*/}"; "$t"; }; done' ;;
+	build) # with the lender's compiler, so that nothing of this computer matters; a stage3 has no cmake. Tests included
+		run bash -c 'set -e; /src/container/bare-build.sh /src /work/build "$ALM_JOBS"
+			for t in /work/build/unit*; do echo "${t##*/}"
+				if [[ $t == */unit_etc ]] && ! type -P git > /dev/null; then echo "needs git, which the lender does not have: after finish"; else "$t"; fi
+			done' ;;
 	repos) [[ -f $W/repos/gentoo/profiles/repo_name ]] || run /work/build/alm webrsync ;;
 	plan) PLAN=1 ALM_BUILD=/work/build run /src/distro/bootstrap.sh disc | grep -v '^\[binary' ;;
 	base) ALM_BUILD=/work/build run /src/distro/bootstrap.sh disc ;;
-	finish) ALM_SHARE=$here/distro "$here/distro/enter.sh" "$W" bash /share/finish.sh ;;
+	finish) ALM_SHARE=$here/distro "$here/distro/enter.sh" "$W" bash /share/finish.sh
+		ALM_SHARE=$W/build "$here/distro/enter.sh" "$W" /share/unit_etc ;;
 	disc) ALM_BUILD=$W/build "$here/distro/iso.sh" "$W" ;;
 	*) echo "there is no step $step" >&2; exit 2 ;;
 	esac

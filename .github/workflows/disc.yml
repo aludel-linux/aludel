@@ -1,7 +1,7 @@
 # Makes the installation disc: on the day this repository becomes public, once a week from then on, and by hand. While it is
 # private, the weekly run only looks and stops: private repositories pay for every minute. alembique, overlay, musl-patches and
 # dybbuk have to be public before this one, because it may only read what everybody may.
-# Never run yet. ci.sh itself was run whole on 2026-12-25, with an earlier Aludel as the lender and no Gentoo on the computer.
+# ci.sh itself was run whole on 2026-12-25, with an earlier Aludel as the lender and no Gentoo on the computer.
 name: disc
 on:
   public:
