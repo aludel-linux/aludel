@@ -220,8 +220,7 @@ step "The recipes"
 mkdir -p "$T"/var/{db/repos,cache/distfiles,cache/binpkgs,tmp} /var/db/repos; chmod 1777 "$T/var/tmp"
 mount --bind "$T/var/db/repos" /var/db/repos
 # Everything of ours from GitHub, as it is today: the recipes (and "alm --sync" brings the next ones), the sources of alm and of
-# DYBBUK, the patches for musl. All of it or nothing: the disc has the same, only older. Nobody is asked for a password here;
-# while the repositories are private, git has to know one already (install.txt says how).
+# DYBBUK, the patches for musl. All of it or nothing: the disc has the same, only older. Nobody is asked for a password here.
 overlay=/var/db/repos/alembique dist=$T/var/cache/distfiles src=$T/var/tmp/aludel-sources
 get() { GIT_TERMINAL_PROMPT=0 timeout 300 git clone -q --depth 1 -- "$ours/$1.git" "$2" 2> /dev/null; }
 pack() { # DIRECTORY RECIPE: its sources, under the name the recipe asks for
@@ -235,7 +234,7 @@ if get overlay "$overlay" && get alembique "$src/alembique" && get dybbuk "$src/
 	echo " * from $ours, the recipes of $(git -C "$overlay" log -1 --format='%cs (%h)')"
 else
 	echo " * $ours did not give us everything: the recipes and sources of the disc"
-	rm -rf "$overlay"; cp -r "$D/overlay" "$overlay"
+	rm -rf "$overlay"; cp -r "$D/overlay" "$overlay" # new-root.sh writes that into the description
 	cp "$D"/{alembique,dybbuk}-*.tar.xz "$dist/"
 fi
 rm -rf "$src"

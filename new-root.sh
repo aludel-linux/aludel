@@ -16,7 +16,11 @@ mkdir -p "$R"/etc/{portage,alembique,dracut.conf.d} "$R/var/db/repos/alembique"
 install -m 644 "$conf" "$R/etc/alembique/system.conf"
 # Before podman makes them on its own, for root alone: then no user could look up a name.
 for f in resolv.conf hosts; do [[ -e $R/etc/$f ]] || install -m 644 /dev/null "$R/etc/$f"; done
-[[ $overlay -ef $R/var/db/repos/alembique ]] || cp -rT "$overlay" "$R/var/db/repos/alembique"
+ours=$R/var/db/repos/alembique
+[[ $overlay -ef $ours || -e $ours/.git ]] || cp -rT "$overlay" "$ours" # what was cloned there is newer
+# A copy without git cannot be brought up to date from the address in the description, so there the directory itself counts.
+[[ -e $ours/.git ]] || sed -i -E '/^repo alembique https:/ { h; s|.*|# A copy from the installation. For later recipes: remove that directory, put this line in, then alm --sync alembique|p
+	g; s|^|#   |p; g; s|https:[^ ]+|/var/db/repos/alembique| }' "$R/etc/alembique/system.conf"
 # The first system has to start on any computer, not only on this one.
 printf 'hostonly="no"\nhostonly_cmdline="no"\nadd_drivers+=" btrfs ext4 xfs virtio_blk virtio_pci virtio_net virtio_scsi ahci nvme "\n' > "$R/etc/dracut.conf.d/any-computer.conf"
 ln -sfn "../../var/db/repos/gentoo/profiles/$profile" "$R/etc/portage/make.profile"

@@ -35,15 +35,10 @@ From here on the menu can go on: aludel-install, "Where to", "Mounted". Or all b
 5. The recipes, on the new disk because the disc lives in memory.
        mkdir -p /mnt/aludel/var/db/repos /mnt/aludel/var/cache/distfiles /mnt/aludel/var/tmp /var/db/repos
        mount --bind /mnt/aludel/var/db/repos /var/db/repos
-       cp -r /usr/share/aludel/overlay /var/db/repos/alembique
-   Or of today, and later kept up to date by "alm --sync":
        git clone --depth 1 https://github.com/aludel-linux/overlay.git /var/db/repos/alembique
-   Then the line in /root/my.conf is
-       repo alembique https://github.com/aludel-linux/overlay.git priority=10
-   The menu does that by itself, when GitHub answers. While the repositories are private, git needs a name and a token before,
-   once, and keeps them in memory only; the new system needs them for "alm --sync", too:
-       git config --global credential.helper "cache --timeout=36000"
-       git ls-remote https://github.com/aludel-linux/overlay.git
+   "alm --sync" brings later ones. When GitHub does not answer, the older copy of this disc:
+       cp -r /usr/share/aludel/overlay /var/db/repos/alembique
+   The new system then has that directory in its description, and says there how to change over. Sources and Gentoo's recipes:
        cp /usr/share/aludel/*.tar.xz /mnt/aludel/var/cache/distfiles/
        alm webrsync
 

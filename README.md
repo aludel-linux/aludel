@@ -53,8 +53,8 @@ The parts lie inside of each other, and the scripts are called from the outermos
   (`/etc/os-release`), ZORIA and its login
 - **The system comes from our repositories.** The installer clones `overlay`, `alembique`, `dybbuk` and `musl-patches` from
   `github.com/aludel-linux`: the recipes and the sources are those of today. It writes the address into `system.conf`, so
-  `alm --sync` brings later recipes. When GitHub does not give them all, the disc's own copies are taken. A system that has
-  the copy changes over like this: remove `/var/db/repos/alembique`, write
+  `alm --sync` brings later recipes. When GitHub does not give them all, the disc's own copies are taken, and the description
+  names the directory. Such a system changes over like this: remove `/var/db/repos/alembique`, write
   `repo alembique https://github.com/aludel-linux/overlay.git priority=10`, then `alm --sync alembique`
 - **Other coreutils than GNU's**: `sys-apps/other-coreutils` with one of the flags `bsd` (FreeBSD's, from Chimera Linux),
   `uutils` (Rust), `busybox`, `toybox`. In the description: `sys-apps/other-coreutils bsd`. It puts them in front for users, in
