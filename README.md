@@ -66,7 +66,7 @@ The parts lie inside of each other, and the scripts are called from the outermos
 - UEFI only. The installer was tried in virtual machines; the system itself has run on one laptop since 2026-12-26 (NVIDIA and AMD
   graphics, KDE Plasma, 1211 packages), moved there from a Gentoo as the manual describes
 
-The manual is [docs/manual.pdf](https://github.com/aludel-linux/alembique/blob/main/docs/manual.pdf) of alembique, what is planned its `ROADMAP.md`.
+The manual is [docs/manual.pdf](https://github.com/aludel-linux/alembique/blob/main/docs/manual.pdf) of alembique.
 
 ## Licence
 
