@@ -144,7 +144,7 @@ elif [[ ${a[beside]} ]]; then
 	fat "$efip" || die "$efip is no EFI partition with a FAT"
 	# What sleeps there remembers its files as they were; a change from outside would destroy them.
 	! blkid | grep -q 'TYPE="swsuspend"' || die "a system here is hibernated; start it, shut it down, then come back"
-	mkdir -p "$T"; mount -o ro,subvolid=5 "$rootp" "$T"; room=$(findmnt -bno AVAIL -M "$T"); there=
+	mkdir -p "$T"; mount -o ro,rescue=nologreplay,subvolid=5 "$rootp" "$T"; room=$(findmnt -bno AVAIL -M "$T"); there=
 	for s in "$sub" "$home" "$snaps"; do [[ ! -e $T/$s ]] || there+=" $s"; done
 	umount "$T"
 	[[ ! $there ]] || die "$rootp has$there already; give the computer another name"
