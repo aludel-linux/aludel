@@ -22,6 +22,8 @@ jobs:
   disc:
     needs: look
     if: needs.look.outputs.private == 'false' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     env: {ALM_CPUS: 4, ALM_JOBS: 4, ALM_MEMORY: 12g}
@@ -55,4 +57,18 @@ jobs:
         if: always()
         with: {path: work/pkg, key: "pkg-${{ github.run_id }}-${{ github.run_attempt }}"}
       - uses: actions/upload-artifact@v7
+        if: needs.look.outputs.private == 'true'
         with: {name: aludel, path: "work/aludel.iso*"}
+      - name: Publish disc release
+        if: needs.look.outputs.private == 'false'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          title="Aludel installation disc ($day)"
+          notes="Installation disc built on $day from commit ${GITHUB_SHA::7}. Verify with \`sha256sum -c aludel.iso.sha256\`."
+          if gh release view disc -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload disc work/aludel.iso work/aludel.iso.sha256 --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit disc --title "$title" --notes "$notes" --latest -R "$GITHUB_REPOSITORY"
+          else
+            gh release create disc work/aludel.iso work/aludel.iso.sha256 --title "$title" --notes "$notes" --target "$GITHUB_SHA" --latest -R "$GITHUB_REPOSITORY"
+          fi
