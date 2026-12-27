@@ -1,7 +1,7 @@
 # Makes the installation disc: on the day this repository becomes public, once a week from then on, and by hand. While it is
 # private, the weekly run only looks and stops: private repositories pay for every minute. alembique, overlay, musl-patches and
 # dybbuk have to be public before this one, because it may only read what everybody may.
-# ci.sh itself was run whole on 2026-12-25, with an earlier Aludel as the lender and no Gentoo on the computer.
+# The first whole run was on 2026-12-27 and took 1 h 48 min, without any finished packages from before.
 name: disc
 on:
   public:
@@ -65,10 +65,13 @@ jobs:
         run: |
           day=$(date -u +%Y-%m-%d)
           title="Aludel installation disc ($day)"
-          notes="Installation disc built on $day from commit ${GITHUB_SHA::7}. Verify with \`sha256sum -c aludel.iso.sha256\`."
+          export ALM_MACHINE="GitHub Actions, \`ubuntu-24.04\` image $ImageVersion" ALM_RUN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          id=$(podman inspect --format '{{.Image}}' stage3); export ALM_LENDER="Gentoo's \`stage3\` container, image \`${id::12}\`"
+          # The disc is worth more than its description: without one it says at least where it comes from.
+          podman unshare alembique/distro/notes.sh work > notes.md || echo "Installation disc built on $day from commit ${GITHUB_SHA::7}, $ALM_RUN" > notes.md
           if gh release view disc -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload disc work/aludel.iso work/aludel.iso.sha256 --clobber -R "$GITHUB_REPOSITORY"
-            gh release edit disc --title "$title" --notes "$notes" --latest -R "$GITHUB_REPOSITORY"
+            gh release edit disc --title "$title" --notes-file notes.md --latest -R "$GITHUB_REPOSITORY"
           else
-            gh release create disc work/aludel.iso work/aludel.iso.sha256 --title "$title" --notes "$notes" --target "$GITHUB_SHA" --latest -R "$GITHUB_REPOSITORY"
+            gh release create disc work/aludel.iso work/aludel.iso.sha256 --title "$title" --notes-file notes.md --target "$GITHUB_SHA" --latest -R "$GITHUB_REPOSITORY"
           fi
