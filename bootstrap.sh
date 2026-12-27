@@ -20,7 +20,7 @@ printf 'PKGDIR="/work/pkg"\nDISTDIR="/work/distfiles"\nPORTAGE_TMPDIR="/work/tmp
 ln -sfn /var/db/repos/gentoo/profiles/default/linux/amd64/23.0 /etc/portage/make.profile
 # Its own source, as the ebuild wants it, and no package of an earlier one.
 rm -rf /work/pkg/sys-apps/alembique
-tar -C /src --exclude=./build --exclude=./distro --exclude=./container --exclude=./patches --exclude=./.git -cJf /work/distfiles/alembique-0.3.tar.xz --transform 's,^\.,alembique-0.3,' .
+bash /src/distro/own-source.sh /work/overlay sys-apps/alembique /src /work/distfiles
 "$ALM" system apply --settings --yes > /work/settings.log 2>&1 || { tail -20 /work/settings.log; exit 1; }
 printf 'MAKEOPTS="-j%s"\nFEATURES="${FEATURES} buildpkg -news"\n' "${ALM_JOBS:-6}" >> /etc/portage/make.conf
 exec bash /src/distro/new-root.sh /work/root /work/system.conf /work/overlay

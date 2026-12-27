@@ -29,9 +29,9 @@ X
 	# What the installer makes a system from: the descriptions, the overlay and the source of alm. Nothing that is ready.
 	mkdir -p "$R/usr/share/aludel"; cp "$here/system.conf" "$here"/{new-root,finish}.sh "$R/usr/share/aludel/"; cp -r "$here/desktops" "$R/usr/share/aludel/"
 	cp -r "$here/overlay" "$R/usr/share/aludel/overlay"; rm -rf "$R/usr/share/aludel/overlay/.git"
-	tar -C "$here/.." --exclude=./build --exclude=./distro --exclude=./container --exclude=./patches --exclude=./.git -cJf "$R/usr/share/aludel/alembique-0.3.tar.xz" --transform 's,^\.,alembique-0.3,' .
+	bash "$here/own-source.sh" "$R/usr/share/aludel/overlay" sys-apps/alembique "$here/.." "$R/usr/share/aludel"
 	# DYBBUK is a project of its own; its sources lie beside this one, or where ALM_DYBBUK says.
-	tar -C "${ALM_DYBBUK:-$here/../../dybbuk}" --exclude=./dist --exclude=./build --exclude=./menu.png --exclude=./.git -cJf "$R/usr/share/aludel/dybbuk-0.1.tar.xz" --transform 's,^\.,dybbuk-0.1,' .
+	bash "$here/own-source.sh" "$R/usr/share/aludel/overlay" sys-boot/dybbuk "${ALM_DYBBUK:-$here/../../dybbuk}" "$R/usr/share/aludel"
 	# Not needed for building: texts, translations, the repositories (they come fresh from the network), a second kernel image, the kernel's headers.
 	rm -rf "$R"/usr/share/{doc,man,info,gtk-doc,locale} "$R"/var/db/repos/* "$R"/usr/lib/debug "$R"/usr/src/*
 	find "$R/usr/lib/locale" -mindepth 1 -maxdepth 1 ! -iname 'C.utf*8' ! -name locale-archive -exec rm -rf {} +

@@ -219,25 +219,22 @@ conf=$(mktemp); printf '%s\n' "$text" > "$conf"
 step "The recipes"
 mkdir -p "$T"/var/{db/repos,cache/distfiles,cache/binpkgs,tmp} /var/db/repos; chmod 1777 "$T/var/tmp"
 mount --bind "$T/var/db/repos" /var/db/repos
-# Everything of ours from GitHub, as it is today: the recipes (and "alm --sync" brings the next ones), the sources of alm and of
-# DYBBUK, the patches for musl. All of it or nothing: the disc has the same, only older. Nobody is asked for a password here.
-overlay=/var/db/repos/alembique dist=$T/var/cache/distfiles src=$T/var/tmp/aludel-sources
-get() { GIT_TERMINAL_PROMPT=0 timeout 300 git clone -q --depth 1 -- "$ours/$1.git" "$2" 2> /dev/null; }
-pack() { # DIRECTORY RECIPE: its sources, under the name the recipe asks for
-	local n; n=$(printf '%s\n' "$overlay/$2"/*.ebuild | sort -V | tail -1); n=$(basename "$n" .ebuild)
-	tar -C "$1" --exclude=./{build,dist,container,.git} -cJf "$dist/$n.tar.xz" --transform "s,^\\.,$n," .
+# The recipes from GitHub, as they are today ("alm --sync" brings the next ones), and the releases of alm and of DYBBUK that they
+# ask for, with the checksums in the recipes. All of it or nothing: the disc has the same, only older.
+overlay=/var/db/repos/alembique dist=$T/var/cache/distfiles
+release() { # RECIPE: its archive, whole and unchanged
+	local n v; n=$(printf '%s\n' "$overlay/$1"/*.ebuild | sort -V | tail -1); n=$(basename "$n" .ebuild); n=${n%-r[0-9]*} v=${n##*-}
+	timeout 300 wget -q -O "$dist/$n.tar.xz" "$ours/${1##*/}/releases/download/v$v/$n.tar.xz" &&
+		grep -q "^DIST $n\.tar\.xz .* SHA512 $(sha512sum < "$dist/$n.tar.xz" | cut -d' ' -f1)\$" "$overlay/$1/Manifest"
 }
-if get overlay "$overlay" && get alembique "$src/alembique" && get dybbuk "$src/dybbuk" && get musl-patches "$src/musl-patches"; then
-	pack "$src/alembique" sys-apps/alembique; pack "$src/dybbuk" sys-boot/dybbuk
-	bash "$src/musl-patches/pack.sh" "$dist" "$overlay" > /dev/null || rm -f "$dist"/aludel-musl-patches-*
+if GIT_TERMINAL_PROMPT=0 timeout 300 git clone -q --depth 1 -- "$ours/overlay.git" "$overlay" 2> /dev/null && release sys-apps/alembique && release sys-boot/dybbuk; then
 	sed -i "s,^repo alembique .*,repo alembique $ours/overlay.git priority=10," "$conf"
 	echo " * from $ours, the recipes of $(git -C "$overlay" log -1 --format='%cs (%h)')"
 else
 	echo " * $ours did not give us everything: the recipes and sources of the disc"
-	rm -rf "$overlay"; cp -r "$D/overlay" "$overlay" # new-root.sh writes that into the description
+	rm -rf "$overlay" "$dist"/{alembique,dybbuk}-*.tar.xz; cp -r "$D/overlay" "$overlay" # new-root.sh writes that into the description
 	cp "$D"/{alembique,dybbuk}-*.tar.xz "$dist/"
 fi
-rm -rf "$src"
 alm webrsync
 
 step "The system itself, made by this disc"

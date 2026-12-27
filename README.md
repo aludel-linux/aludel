@@ -51,8 +51,8 @@ The parts lie inside of each other, and the scripts are called from the outermos
 - [overlay](https://github.com/aludel-linux/overlay) has what makes it possible: `alembique`, `virtual/package-manager` that asks
   for it, `s6-openrc-init` (s6 as process 1, OpenRC behind it, one getty for each screen), `aludel-release`
   (`/etc/os-release`), ZORIA and its login
-- **The system comes from our repositories.** The installer clones `overlay`, `alembique`, `dybbuk` and `musl-patches` from
-  `github.com/aludel-linux`: the recipes and the sources are those of today. It writes the address into `system.conf`, so
+- **The system comes from our repositories.** The installer clones `overlay` from `github.com/aludel-linux`, and the recipes there
+  fetch the releases of `alembique`, `dybbuk` and `musl-patches`, with their checksums. It writes the address into `system.conf`, so
   `alm --sync` brings later recipes. When GitHub does not give them all, the disc's own copies are taken, and the description
   names the directory. Such a system changes over like this: remove `/var/db/repos/alembique`, write
   `repo alembique https://github.com/aludel-linux/overlay.git priority=10`, then `alm --sync alembique`
